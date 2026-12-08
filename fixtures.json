@@ -1,0 +1,1344 @@
+[
+ {
+  "name": "good",
+  "domain": "good.com",
+  "dns": {
+   "good.com|TXT": [
+    "v=spf1 include:_spf.google.com -all"
+   ],
+   "_spf.google.com|TXT": [
+    "v=spf1 ip4:35.190.247.0/24 ip4:64.233.160.0/19 ~all"
+   ],
+   "_dmarc.good.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:r@good.com"
+   ],
+   "google._domainkey.good.com|TXT": [
+    "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GN"
+   ],
+   "good.com|MX": [
+    "1 aspmx.l.google.com."
+   ],
+   "_mta-sts.good.com|TXT": [
+    "v=STSv1; id=20240101"
+   ],
+   "_smtp._tls.good.com|TXT": [
+    "v=TLSRPTv1; rua=mailto:t@good.com"
+   ]
+  },
+  "expect": {
+   "grade": "A",
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "spf_valid",
+    "dmarc_reject",
+    "dkim_found",
+    "mta_sts",
+    "tls_rpt"
+   ],
+   "lookups": 1
+  }
+ },
+ {
+  "name": "missing",
+  "domain": "nothing.com",
+  "dns": {
+   "nothing.com|MX": [
+    "10 mail.nothing.com."
+   ]
+  },
+  "expect": {
+   "grade": "F",
+   "spf": "missing",
+   "dmarc": "missing",
+   "codes": [
+    "spf_missing",
+    "dmarc_missing",
+    "dkim_not_found"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "multiple_spf",
+  "domain": "multi.com",
+  "dns": {
+   "multi.com|TXT": [
+    "v=spf1 include:a.net -all",
+    "v=spf1 mx -all"
+   ],
+   "_dmarc.multi.com|TXT": [
+    "v=DMARC1; p=reject"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_multiple"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "too_many_lookups",
+  "domain": "many.com",
+  "dns": {
+   "many.com|TXT": [
+    "v=spf1 include:i1.net include:i2.net include:i3.net include:i4.net include:i5.net include:i6.net include:i7.net include:i8.net include:i9.net include:i10.net include:i11.net -all"
+   ],
+   "_dmarc.many.com|TXT": [
+    "v=DMARC1; p=quarantine; rua=mailto:a@many.com"
+   ],
+   "i1.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ],
+   "i2.net|TXT": [
+    "v=spf1 ip4:192.0.2.2 -all"
+   ],
+   "i3.net|TXT": [
+    "v=spf1 ip4:192.0.2.3 -all"
+   ],
+   "i4.net|TXT": [
+    "v=spf1 ip4:192.0.2.4 -all"
+   ],
+   "i5.net|TXT": [
+    "v=spf1 ip4:192.0.2.5 -all"
+   ],
+   "i6.net|TXT": [
+    "v=spf1 ip4:192.0.2.6 -all"
+   ],
+   "i7.net|TXT": [
+    "v=spf1 ip4:192.0.2.7 -all"
+   ],
+   "i8.net|TXT": [
+    "v=spf1 ip4:192.0.2.8 -all"
+   ],
+   "i9.net|TXT": [
+    "v=spf1 ip4:192.0.2.9 -all"
+   ],
+   "i10.net|TXT": [
+    "v=spf1 ip4:192.0.2.10 -all"
+   ],
+   "i11.net|TXT": [
+    "v=spf1 ip4:192.0.2.11 -all"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_too_many_lookups"
+   ],
+   "lookups": 11
+  }
+ },
+ {
+  "name": "nested_lookups",
+  "domain": "nest.com",
+  "dns": {
+   "nest.com|TXT": [
+    "v=spf1 include:a.net mx a -all"
+   ],
+   "a.net|TXT": [
+    "v=spf1 include:b.net include:c.net a mx ptr -all"
+   ],
+   "b.net|TXT": [
+    "v=spf1 a mx -all"
+   ],
+   "c.net|TXT": [
+    "v=spf1 a mx exists:%{i}.x.net -all"
+   ],
+   "_dmarc.nest.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@nest.com"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_too_many_lookups"
+   ],
+   "lookups": 13
+  }
+ },
+ {
+  "name": "exactly_10",
+  "domain": "ten.com",
+  "dns": {
+   "ten.com|TXT": [
+    "v=spf1 a mx include:x.net a mx a mx a mx a -all"
+   ],
+   "x.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ],
+   "_dmarc.ten.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@ten.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "spf_valid"
+   ],
+   "lookups": 10
+  }
+ },
+ {
+  "name": "p_none",
+  "domain": "pnone.com",
+  "dns": {
+   "pnone.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.pnone.com|TXT": [
+    "v=DMARC1; p=none"
+   ],
+   "s1._domainkey.pnone.com|TXT": [
+    "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GN"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_p_none",
+    "dmarc_warning"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "p_none_with_rua",
+  "domain": "pnone2.com",
+  "dns": {
+   "pnone2.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.pnone2.com|TXT": [
+    "v=DMARC1; p=none; rua=mailto:a@pnone2.com"
+   ],
+   "s1._domainkey.pnone2.com|TXT": [
+    "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GN"
+   ]
+  },
+  "expect": {
+   "grade": "C",
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_p_none"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "bad_spf_syntax",
+  "domain": "bad.com",
+  "dns": {
+   "bad.com|TXT": [
+    "v=spf1 ip4:999.1.1.1 includ:foo.com -al"
+   ],
+   "_dmarc.bad.com|TXT": [
+    "v=DMARC1; p=reject"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_syntax"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "bad_dmarc",
+  "domain": "baddm.com",
+  "dns": {
+   "baddm.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.baddm.com|TXT": [
+    "v=DMARC1; p=rejct; pct=200"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "valid",
+   "dmarc": "invalid",
+   "codes": [
+    "dmarc_invalid"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "plus_all",
+  "domain": "open.com",
+  "dns": {
+   "open.com|TXT": [
+    "v=spf1 +all"
+   ],
+   "_dmarc.open.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@open.com"
+   ]
+  },
+  "expect": {
+   "grade": "F",
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "spf_plus_all"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "include_missing",
+  "domain": "inc.com",
+  "dns": {
+   "inc.com|TXT": [
+    "v=spf1 include:gone.example.net -all"
+   ],
+   "_dmarc.inc.com|TXT": [
+    "v=DMARC1; p=reject"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_syntax"
+   ],
+   "lookups": 1
+  }
+ },
+ {
+  "name": "include_loop",
+  "domain": "loop.com",
+  "dns": {
+   "loop.com|TXT": [
+    "v=spf1 include:a.net -all"
+   ],
+   "a.net|TXT": [
+    "v=spf1 include:loop.com -all"
+   ],
+   "_dmarc.loop.com|TXT": [
+    "v=DMARC1; p=reject"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "multiple_dmarc",
+  "domain": "md.com",
+  "dns": {
+   "md.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.md.com|TXT": [
+    "v=DMARC1; p=none",
+    "v=DMARC1; p=reject"
+   ]
+  },
+  "expect": {
+   "grade": "D",
+   "spf": "valid",
+   "dmarc": "invalid",
+   "codes": [
+    "dmarc_invalid"
+   ]
+  }
+ },
+ {
+  "name": "spf_servfail",
+  "domain": "sf.com",
+  "dns": {
+   "sf.com|TXT": "SERVFAIL",
+   "_dmarc.sf.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@sf.com"
+   ]
+  },
+  "expect": {
+   "spf": "dns_error",
+   "dmarc": "valid",
+   "codes": [
+    "spf_dns_error"
+   ]
+  }
+ },
+ {
+  "name": "null_mx_non_sender",
+  "domain": "nomail.com",
+  "dns": {
+   "nomail.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "nomail.com|MX": [
+    "0 ."
+   ],
+   "_dmarc.nomail.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@nomail.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "mx_null"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "case_and_pct",
+  "domain": "case.com",
+  "dns": {
+   "case.com|TXT": [
+    "V=SPF1 -ALL",
+    "google-site-verification=abc"
+   ],
+   "_dmarc.case.com|TXT": [
+    "v=DMARC1;p=quarantine;pct=50;rua=mailto:a@case.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "dmarc": "valid",
+   "codes": [
+    "spf_valid",
+    "dmarc_quarantine",
+    "dmarc_warning"
+   ],
+   "lookups": 0
+  }
+ },
+ {
+  "name": "not_spf_lookalike",
+  "domain": "la.com",
+  "dns": {
+   "la.com|TXT": [
+    "v=spf10 -all",
+    "spf2.0/pra include:x"
+   ]
+  },
+  "expect": {
+   "spf": "missing",
+   "dmarc": "missing",
+   "codes": [
+    "spf_missing"
+   ]
+  }
+ },
+ {
+  "name": "revoked_dkim",
+  "domain": "rev.com",
+  "dns": {
+   "rev.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "default._domainkey.rev.com|TXT": [
+    "v=DKIM1; p="
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "dkim_not_found"
+   ]
+  }
+ },
+ {
+  "name": "hi1_mx_cidr_only",
+  "domain": "cidr.com",
+  "dns": {
+   "cidr.com|TXT": [
+    "v=spf1 mx/24 a/24 a//64 mx/24//64 -all"
+   ],
+   "_dmarc.cidr.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@cidr.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "dmarc": "valid",
+   "lookups": 4,
+   "codes": [
+    "spf_valid"
+   ],
+   "no_codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "hi1_cidr_bad",
+  "domain": "cidrbad.com",
+  "dns": {
+   "cidrbad.com|TXT": [
+    "v=spf1 mx/33 a//129 -all"
+   ],
+   "_dmarc.cidrbad.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@cidrbad.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "hi2_include_twice",
+  "domain": "twice.com",
+  "dns": {
+   "twice.com|TXT": [
+    "v=spf1 include:c.net include:c.net -all"
+   ],
+   "_dmarc.twice.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@twice.com"
+   ],
+   "c.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "dmarc": "valid",
+   "lookups": 2,
+   "codes": [
+    "spf_valid"
+   ],
+   "no_codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "hi2_include_diamond",
+  "domain": "diamond.com",
+  "dns": {
+   "diamond.com|TXT": [
+    "v=spf1 include:a.net include:b.net -all"
+   ],
+   "_dmarc.diamond.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@diamond.com"
+   ],
+   "a.net|TXT": [
+    "v=spf1 include:c.net -all"
+   ],
+   "b.net|TXT": [
+    "v=spf1 include:c.net -all"
+   ],
+   "c.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "lookups": 4,
+   "codes": [
+    "spf_valid"
+   ],
+   "no_codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "hi3_rua_no_mailto",
+  "domain": "ruamt.com",
+  "dns": {
+   "ruamt.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.ruamt.com|TXT": [
+    "v=DMARC1; p=reject; rua=dmarc@ruamt.com"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_reject",
+    "dmarc_warning"
+   ],
+   "no_codes": [
+    "dmarc_invalid"
+   ],
+   "fix_not": [
+    "p=none"
+   ]
+  }
+ },
+ {
+  "name": "hi3_ruf_https",
+  "domain": "rufh.com",
+  "dns": {
+   "rufh.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.rufh.com|TXT": [
+    "v=DMARC1; p=quarantine; rua=mailto:a@rufh.com; ruf=https://x.example/r"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_quarantine",
+    "dmarc_warning"
+   ],
+   "no_codes": [
+    "dmarc_invalid"
+   ]
+  }
+ },
+ {
+  "name": "hi3_no_p_valid_rua",
+  "domain": "nop.com",
+  "dns": {
+   "nop.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.nop.com|TXT": [
+    "v=DMARC1; rua=mailto:a@nop.com"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_p_none",
+    "dmarc_warning"
+   ],
+   "no_codes": [
+    "dmarc_invalid"
+   ]
+  }
+ },
+ {
+  "name": "hi3_invalid_keeps_policy",
+  "domain": "keep.com",
+  "dns": {
+   "keep.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.keep.com|TXT": [
+    "v=DMARC1; p=reject; pct=200"
+   ]
+  },
+  "expect": {
+   "dmarc": "invalid",
+   "codes": [
+    "dmarc_invalid"
+   ],
+   "fix_has": [
+    "keep your current policy (p=reject)"
+   ],
+   "fix_not": [
+    "p=none"
+   ]
+  }
+ },
+ {
+  "name": "hi4_no_spf_unknown_mx",
+  "domain": "unk.com",
+  "dns": {
+   "_dmarc.unk.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@unk.com"
+   ],
+   "unk.com|MX": [
+    "10 mail.unk.com."
+   ]
+  },
+  "expect": {
+   "spf": "missing",
+   "codes": [
+    "spf_missing"
+   ],
+   "fix_has": [
+    "~all",
+    "EVERY service"
+   ],
+   "fix_not": [
+    "YOUR-MAIL-PROVIDER",
+    "v=spf1 -all"
+   ]
+  }
+ },
+ {
+  "name": "hi4_no_spf_google",
+  "domain": "gg.com",
+  "dns": {
+   "_dmarc.gg.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@gg.com"
+   ],
+   "gg.com|MX": [
+    "1 aspmx.l.google.com."
+   ]
+  },
+  "expect": {
+   "spf": "missing",
+   "codes": [
+    "spf_missing"
+   ],
+   "fix_has": [
+    "v=spf1 include:_spf.google.com ~all"
+   ],
+   "fix_not": [
+    "-all\""
+   ]
+  }
+ },
+ {
+  "name": "hi4_mx_suffix_spoof",
+  "domain": "spoof.com",
+  "dns": {
+   "_dmarc.spoof.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@spoof.com"
+   ],
+   "spoof.com|MX": [
+    "10 google.com.attacker.net."
+   ]
+  },
+  "expect": {
+   "spf": "missing",
+   "codes": [
+    "spf_missing"
+   ],
+   "fix_not": [
+    "_spf.google.com"
+   ]
+  }
+ },
+ {
+  "name": "hi4_null_mx_no_spf",
+  "domain": "nullm.com",
+  "dns": {
+   "_dmarc.nullm.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@nullm.com"
+   ],
+   "nullm.com|MX": [
+    "0 ."
+   ]
+  },
+  "expect": {
+   "spf": "missing",
+   "codes": [
+    "spf_missing",
+    "mx_null"
+   ],
+   "fix_has": [
+    "v=spf1 -all\""
+   ],
+   "fix_not": [
+    "YOUR-MAIL-PROVIDER"
+   ]
+  }
+ },
+ {
+  "name": "hi4_syntax_fix_edits_in_place",
+  "domain": "synfix.com",
+  "dns": {
+   "synfix.com|TXT": [
+    "v=spf1 ip4:192.0.2.1 include:foo.net bogus -all"
+   ],
+   "_dmarc.synfix.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@synfix.com"
+   ],
+   "foo.net|TXT": [
+    "v=spf1 ip4:192.0.2.9 -all"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ],
+   "fix_has": [
+    "EXISTING record in place"
+   ],
+   "fix_not": [
+    "YOUR-MAIL-PROVIDER",
+    "TXT \"v=spf1"
+   ]
+  }
+ },
+ {
+  "name": "hi4_multiple_spf_merge",
+  "domain": "msp.com",
+  "dns": {
+   "msp.com|TXT": [
+    "v=spf1 include:a.net -all",
+    "v=spf1 mx -all"
+   ],
+   "_dmarc.msp.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@msp.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_multiple"
+   ],
+   "fix_has": [
+    "Merge into ONE record"
+   ],
+   "fix_not": [
+    "YOUR-MAIL-PROVIDER",
+    "TXT \"v=spf1"
+   ]
+  }
+ },
+ {
+  "name": "hi4_neutral_all_staged",
+  "domain": "neu.com",
+  "dns": {
+   "neu.com|TXT": [
+    "v=spf1 ip4:192.0.2.1 ?all"
+   ],
+   "_dmarc.neu.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@neu.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_neutral"
+   ],
+   "fix_has": [
+    "~all",
+    "EVERY service"
+   ]
+  }
+ },
+ {
+  "name": "hi4_plus_all_no_hard_fail",
+  "domain": "pa.com",
+  "dns": {
+   "pa.com|TXT": [
+    "v=spf1 ip4:192.0.2.1 +all"
+   ],
+   "_dmarc.pa.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@pa.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "grade": "F",
+   "codes": [
+    "spf_plus_all"
+   ],
+   "fix_not": [
+    "-all\"",
+    "YOUR-MAIL-PROVIDER"
+   ]
+  }
+ },
+ {
+  "name": "hi4_dmarc_missing_p_none_first",
+  "domain": "dmm.com",
+  "dns": {
+   "dmm.com|TXT": [
+    "v=spf1 -all"
+   ]
+  },
+  "expect": {
+   "dmarc": "missing",
+   "codes": [
+    "dmarc_missing"
+   ],
+   "fix_has": [
+    "p=none"
+   ],
+   "fix_not": [
+    "p=reject",
+    "p=quarantine;"
+   ]
+  }
+ },
+ {
+  "name": "med5_redirect_only",
+  "domain": "redir.com",
+  "dns": {
+   "redir.com|TXT": [
+    "v=spf1 redirect=_spf.redir.net"
+   ],
+   "_dmarc.redir.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@redir.com"
+   ],
+   "_spf.redir.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "lookups": 1,
+   "codes": [
+    "spf_valid"
+   ],
+   "no_codes": [
+    "spf_no_all"
+   ]
+  }
+ },
+ {
+  "name": "med6_subdomain_inherits",
+  "domain": "www.sub.com",
+  "dns": {
+   "www.sub.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.sub.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@sub.com"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_inherited",
+    "dmarc_reject"
+   ],
+   "no_codes": [
+    "dmarc_missing"
+   ]
+  }
+ },
+ {
+  "name": "med6_subdomain_sp",
+  "domain": "www.sp.com",
+  "dns": {
+   "www.sp.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.sp.com|TXT": [
+    "v=DMARC1; p=reject; sp=quarantine; rua=mailto:a@sp.com"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "codes": [
+    "dmarc_inherited",
+    "dmarc_quarantine"
+   ]
+  }
+ },
+ {
+  "name": "med7_pct_zero",
+  "domain": "pct0.com",
+  "dns": {
+   "pct0.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.pct0.com|TXT": [
+    "v=DMARC1; p=reject; pct=0; rua=mailto:a@pct0.com"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "grade": "D",
+   "codes": [
+    "dmarc_p_none"
+   ],
+   "no_codes": [
+    "dmarc_reject"
+   ]
+  }
+ },
+ {
+  "name": "med7_sp_none",
+  "domain": "spn.com",
+  "dns": {
+   "spn.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.spn.com|TXT": [
+    "v=DMARC1; p=reject; sp=none; rua=mailto:a@spn.com"
+   ]
+  },
+  "expect": {
+   "dmarc": "valid",
+   "grade": "B",
+   "codes": [
+    "dmarc_reject",
+    "dmarc_warning"
+   ]
+  }
+ },
+ {
+  "name": "med7_a_cidr_999",
+  "domain": "a999.com",
+  "dns": {
+   "a999.com|TXT": [
+    "v=spf1 a:host.a999.com/99 -all"
+   ],
+   "_dmarc.a999.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@a999.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "med8_big_tree_reports_not_aborts",
+  "domain": "big.com",
+  "dns": {
+   "big.com|TXT": [
+    "v=spf1 include:n1.net include:n2.net include:n3.net include:n4.net include:n5.net include:n6.net include:n7.net include:n8.net include:n9.net include:n10.net include:n11.net include:n12.net -all"
+   ],
+   "n1.net|TXT": [
+    "v=spf1 include:m1.net -all"
+   ],
+   "m1.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ],
+   "n2.net|TXT": [
+    "v=spf1 include:m2.net -all"
+   ],
+   "m2.net|TXT": [
+    "v=spf1 ip4:192.0.2.2 -all"
+   ],
+   "n3.net|TXT": [
+    "v=spf1 include:m3.net -all"
+   ],
+   "m3.net|TXT": [
+    "v=spf1 ip4:192.0.2.3 -all"
+   ],
+   "n4.net|TXT": [
+    "v=spf1 include:m4.net -all"
+   ],
+   "m4.net|TXT": [
+    "v=spf1 ip4:192.0.2.4 -all"
+   ],
+   "n5.net|TXT": [
+    "v=spf1 include:m5.net -all"
+   ],
+   "m5.net|TXT": [
+    "v=spf1 ip4:192.0.2.5 -all"
+   ],
+   "n6.net|TXT": [
+    "v=spf1 include:m6.net -all"
+   ],
+   "m6.net|TXT": [
+    "v=spf1 ip4:192.0.2.6 -all"
+   ],
+   "n7.net|TXT": [
+    "v=spf1 include:m7.net -all"
+   ],
+   "m7.net|TXT": [
+    "v=spf1 ip4:192.0.2.7 -all"
+   ],
+   "n8.net|TXT": [
+    "v=spf1 include:m8.net -all"
+   ],
+   "m8.net|TXT": [
+    "v=spf1 ip4:192.0.2.8 -all"
+   ],
+   "n9.net|TXT": [
+    "v=spf1 include:m9.net -all"
+   ],
+   "m9.net|TXT": [
+    "v=spf1 ip4:192.0.2.9 -all"
+   ],
+   "n10.net|TXT": [
+    "v=spf1 include:m10.net -all"
+   ],
+   "m10.net|TXT": [
+    "v=spf1 ip4:192.0.2.10 -all"
+   ],
+   "n11.net|TXT": [
+    "v=spf1 include:m11.net -all"
+   ],
+   "m11.net|TXT": [
+    "v=spf1 ip4:192.0.2.11 -all"
+   ],
+   "n12.net|TXT": [
+    "v=spf1 include:m12.net -all"
+   ],
+   "m12.net|TXT": [
+    "v=spf1 ip4:192.0.2.12 -all"
+   ],
+   "_dmarc.big.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@big.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "dmarc": "valid",
+   "codes": [
+    "spf_too_many_lookups"
+   ]
+  }
+ },
+ {
+  "name": "med8_include_servfail_is_temp",
+  "domain": "tmp.com",
+  "dns": {
+   "tmp.com|TXT": [
+    "v=spf1 include:flaky.net -all"
+   ],
+   "_dmarc.tmp.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@tmp.com"
+   ],
+   "flaky.net|TXT": "SERVFAIL"
+  },
+  "expect": {
+   "spf": "dns_error",
+   "codes": [
+    "spf_dns_error"
+   ]
+  }
+ },
+ {
+  "name": "med9_ip4_leading_zero",
+  "domain": "lz.com",
+  "dns": {
+   "lz.com|TXT": [
+    "v=spf1 ip4:01.2.3.4 -all"
+   ],
+   "_dmarc.lz.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@lz.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "med9_ip4_netmask",
+  "domain": "nm.com",
+  "dns": {
+   "nm.com|TXT": [
+    "v=spf1 ip4:1.2.3.0/255.255.255.0 -all"
+   ],
+   "_dmarc.nm.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@nm.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "med9_ip6_9_groups",
+  "domain": "g9.com",
+  "dns": {
+   "g9.com|TXT": [
+    "v=spf1 ip6:1:2:3:4:5:6:7:8:9 -all"
+   ],
+   "_dmarc.g9.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@g9.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ },
+ {
+  "name": "med9_ip6_ok_forms",
+  "domain": "ok6.com",
+  "dns": {
+   "ok6.com|TXT": [
+    "v=spf1 ip6:2001:db8::/32 ip6:::1 ip6:1:2:3:4:5:6:1.2.3.4 ip6:fe80::1/128 -all"
+   ],
+   "_dmarc.ok6.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@ok6.com"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_valid"
+   ]
+  }
+ },
+ {
+  "name": "med9_pct_superscript",
+  "domain": "sup.com",
+  "dns": {
+   "sup.com|TXT": [
+    "v=spf1 -all"
+   ],
+   "_dmarc.sup.com|TXT": [
+    "v=DMARC1; p=reject; pct=\u00b2"
+   ]
+  },
+  "expect": {
+   "dmarc": "invalid",
+   "codes": [
+    "dmarc_invalid"
+   ]
+  }
+ },
+ {
+  "name": "med9_mech_after_all_with_redirect",
+  "domain": "aar.com",
+  "dns": {
+   "aar.com|TXT": [
+    "v=spf1 -all include:foo.net redirect=bar.net"
+   ],
+   "_dmarc.aar.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@aar.com"
+   ],
+   "foo.net|TXT": [
+    "v=spf1 -all"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_warning"
+   ]
+  }
+ },
+ {
+  "name": "rc1_redirect_no_all_fix_keeps_redirect",
+  "domain": "rd.com",
+  "dns": {
+   "rd.com|TXT": [
+    "v=spf1 redirect=_spf.rd.net"
+   ],
+   "_dmarc.rd.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@rd.com"
+   ],
+   "_spf.rd.net|TXT": [
+    "v=spf1 ip4:192.0.2.1"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_no_all"
+   ],
+   "fix_has": [
+    "redirect=_spf.rd.net",
+    "Do NOT add an 'all'"
+   ],
+   "fix_not": [
+    "Append ~all",
+    "Append -all"
+   ]
+  }
+ },
+ {
+  "name": "rc1_redirect_target_plus_all_fix_points_at_target",
+  "domain": "rp.com",
+  "dns": {
+   "rp.com|TXT": [
+    "v=spf1 redirect=_spf.rp.net"
+   ],
+   "_dmarc.rp.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@rp.com"
+   ],
+   "_spf.rp.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 +all"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_plus_all"
+   ],
+   "fix_has": [
+    "record at _spf.rp.net",
+    "do NOT add an 'all'"
+   ],
+   "fix_not": [
+    "In your existing record change"
+   ]
+  }
+ },
+ {
+  "name": "rc2_redirect_ignored_when_all_present",
+  "domain": "ri.com",
+  "dns": {
+   "ri.com|TXT": [
+    "v=spf1 -all redirect=b.net"
+   ],
+   "_dmarc.ri.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@ri.com"
+   ],
+   "b.net|TXT": [
+    "v=spf1 ip4:192.0.2.1 -all"
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_warning"
+   ],
+   "fix_has": []
+  }
+ },
+ {
+  "name": "rc3_null_mx_plus_all_gets_hard_fail_fix",
+  "domain": "nm2.com",
+  "dns": {
+   "nm2.com|TXT": [
+    "v=spf1 +all"
+   ],
+   "_dmarc.nm2.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@nm2.com"
+   ],
+   "nm2.com|MX": [
+    "0 ."
+   ]
+  },
+  "expect": {
+   "spf": "valid",
+   "codes": [
+    "spf_plus_all"
+   ],
+   "fix_has": [
+    "change +all to -all"
+   ],
+   "fix_not": [
+    "to ~all"
+   ]
+  }
+ },
+ {
+  "name": "rc3_redirect_loop_says_redirects",
+  "domain": "rl.com",
+  "dns": {
+   "rl.com|TXT": [
+    "v=spf1 redirect=rl.com"
+   ],
+   "_dmarc.rl.com|TXT": [
+    "v=DMARC1; p=reject; rua=mailto:a@rl.com"
+   ]
+  },
+  "expect": {
+   "spf": "permerror",
+   "codes": [
+    "spf_syntax"
+   ]
+  }
+ }
+]

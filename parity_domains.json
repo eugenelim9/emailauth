@@ -1,0 +1,1 @@
+["example.com", " HTTPS://Example.COM/path ", "bob@example.com", "example.com:8080", "example.com?x=1", "example.com#f", "example.com\\evil.com", "fa\u00df.de", "b\u00fccher.de", "xn--fa-hia.de", "foo.lan", "0x7f.0x1", "10.0.0.1", "localhost", "a b.com", "-x.com", "../etc", "foo.local", "a..com", "", "x.com."]

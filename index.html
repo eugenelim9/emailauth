@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://cloudflare-dns.com; base-uri 'none'; form-action 'none'">
+<title>Free email authentication checker (SPF, DKIM, DMARC)</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+input{font:inherit;padding:.5rem;width:16rem;max-width:100%}button{font:inherit;padding:.5rem 1rem;cursor:pointer}
+.note{background:#f3f6fa;border-left:4px solid #3b6ea5;padding:.6rem .9rem;margin:1rem 0}
+.grade{font-size:3rem;font-weight:700;line-height:1}.f{margin:.7rem 0;padding:.5rem .8rem;border-left:4px solid #999}
+.ok{border-color:#2a8a3e}.warn{border-color:#d08a00}.bad{border-color:#c0392b}.info{border-color:#3b6ea5}
+code,pre{background:#f1f1f1;padding:.1rem .3rem;word-break:break-all;white-space:pre-wrap}.small{font-size:.85rem;color:#555}
+</style>
+</head>
+<body>
+<h1>Free email authentication checker</h1>
+<p>Type your domain. Get a plain-English grade for SPF, DKIM and DMARC, plus the exact DNS records to fix.</p>
+<div class="note"><strong>This checks public DNS records only.</strong> It does not scan ports, does not connect to your servers or website, and stores nothing. Your domain name and about 40 related DNS names (including 26 common DKIM selector names) are sent to a public DNS-over-HTTPS resolver (Cloudflare) from your browser; the resolver in turn queries your domain's DNS servers, which can see those lookups. Check only domains you own or manage.</div>
+<form id="f"><label>Domain <input id="d" placeholder="example.com" autocomplete="off" required></label> <button>Check</button></form>
+<p id="status" class="small" role="status"></p>
+<div id="out"></div>
+
+<h2>About</h2>
+<p class="small">Free and open source (MIT): <a href="https://github.com/eugenelim9/emailauth">github.com/eugenelim9/emailauth</a>. AI-assisted code, checked against shared test fixtures. Public DNS only; nothing is stored.</p>
+<p class="small">Changing SPF/DMARC records wrongly can stop your real email. Fixes should be made with a written change plan and a way to roll back. This tool is a heuristic check, not a security audit, and gives no guarantee of protection or compliance.</p>
+<script src="checker.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
